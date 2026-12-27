@@ -1,6 +1,61 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+html { scroll-behavior: smooth; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f3f7fc; color: #16294a; }
+h1, h2 { font-family: Georgia, serif; }
+section[id] { scroll-margin-top: 72px; }
+.card, .glass, main form, main li { background: white; border: 1px solid #e1eaf6; border-radius: 16px; box-shadow: 0 6px 20px rgb(30 64 120 / .07); }
+main form { padding: 20px; }
+main li { padding: 14px; margin-bottom: 8px; }
+.glass .text-violet-300 { color: #5b6b88; }
+main input, main select { width: 100%; padding: 10px 12px; border: 1px solid #c9d8ee; border-radius: 10px; background: white; }
+form label:has(input, select) { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .9rem; }
+.btn, main button:not(.underline):not(.plain) { display: inline-block; padding: 10px 22px; border-radius: 999px; background: #28508c; color: white; font-weight: 600; cursor: pointer; }
+.btn-line { display: inline-block; padding: 9px 22px; border-radius: 999px; border: 1px solid #28508c; color: #28508c; font-weight: 600; }
+.shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+.side { background: white; border-right: 1px solid #e1eaf6; padding: 22px 14px; }
+.side a { display: block; padding: 11px 14px; border-radius: 10px; font-weight: 600; color: #4a5b7c; white-space: nowrap; }
+.side a.active { background: #28508c; color: white; }
+@media (max-width: 800px) {
+  .shell { display: block; }
+  .side { padding: 12px; border-right: 0; }
+  .side nav { display: flex; overflow-x: auto; }
+  .extra { display: none; }
+}
+@media print { .side, main button { display: none !important; } .shell { display: block; } }
 
-body {
-  font-family: 'Nunito Sans', system-ui, sans-serif;
+/* Product theme */
+body { font-family: 'Inter', system-ui, sans-serif; background: #f6f8fb; color: #101828; }
+h1, h2, .font-serif { font-family: 'Inter', system-ui, sans-serif; letter-spacing: -.02em; font-style: normal !important; }
+.card, .glass, main form, main li { border-radius: 12px; border-color: #e4e7ec; box-shadow: 0 1px 2px rgb(16 24 40 / .06); }
+.btn, .btn-line, main button:not(.underline):not(.plain) { border-radius: 8px; font-size: .925rem; }
+.btn, main button:not(.underline):not(.plain) { background: #1d4ed8; }
+.btn-line { border-color: #d0d5dd; color: #1d2939; background: white; }
+main input, main select { border-radius: 8px; border-color: #d0d5dd; }
+.side { background: #0f1b33; border: 0; color: #e4e9f5; }
+.side p { color: inherit !important; }
+.side a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-weight: 500; font-size: .92rem; color: #b9c3da; }
+.side a:hover { background: rgb(255 255 255 / .07); color: white; }
+.side a.active { background: #1d4ed8; color: white; }
+.side .extra { background: rgb(255 255 255 / .06); }
+
+/* Inner pages */
+.shell main:has(> h1) { max-width: 56rem; padding: 24px; }
+.shell main > h1 { background: linear-gradient(120deg, #0f1b33, #1d4ed8); color: white; border-radius: 16px; padding: 28px; font-size: 1.75rem; font-weight: 700; margin-bottom: 16px; }
+.shell main > form { display: grid; gap: 16px; padding: 24px; border-top: 4px solid #1d4ed8; }
+@media (min-width: 640px) { .shell main > form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shell main > form > button, .shell main > form > p { grid-column: 1 / -1; } }
+.shell main li { border-left: 4px solid #1d4ed8; }
+
+/* Responsive menu */
+.mobilebar, .backdrop { display: none; }
+.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .mobilebar { display: flex; position: sticky; top: 0; z-index: 25; align-items: center; gap: 14px; padding: 12px 16px; background: #0f1b33; color: white; }
+  .mobilebar button { font-size: 1.5rem; line-height: 1; }
+  .backdrop { display: block; position: fixed; inset: 0; z-index: 39; background: rgb(0 0 0 / .5); }
+  .side { position: fixed; top: 0; left: 0; z-index: 40; width: 260px; height: 100dvh; padding: 20px 14px; visibility: hidden; transform: translateX(-100%); transition: transform .2s, visibility .2s; }
+  .side.open { visibility: visible; transform: none; }
+  .side nav { display: block; overflow: visible; }
+  .side .extra { display: block; }
 }
