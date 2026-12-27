@@ -1,24 +1,33 @@
-import I from './icons.jsx'
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Link, Navigate } from 'react-router'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import { supabase } from './supabase.js'
-import Avatar from './Avatar.jsx'
 import ChatWidget from './ChatWidget.jsx'
+import Nav from './Nav.jsx'
+import I from './icons.jsx'
+import { InsightsHub, TimelineHub, WellnessHub, CheckHub } from './hubs.jsx'
 import Home from './Home.jsx'
 import Dashboard from './Dashboard.jsx'
 import Account from './Account.jsx'
 
-const files = import.meta.glob('./{Symptoms,Cycles,Reports,Lifestyle,Nutrition,Patterns,Learn,Goals,Timeline,Workouts,ReportCheck,Profile,Assistant,Screening}.jsx', { eager: true })
-const menu = [
-  ['/dashboard', '🏠', 'Dashboard', 'Dashboard'], ['/symptoms', '💙', 'Symptom Tracker', 'Symptoms'],
-  ['/cycles', '🗓️', 'Menstrual Tracker', 'Cycles'], ['/reports', '📊', 'Health Reports', 'Reports'],
-  ['/lifestyle', '🌿', 'Lifestyle Tracker', 'Lifestyle'], ['/nutrition', '🍎', 'Nutrition Guide', 'Nutrition'],
-  ['/goals', '🎯', 'Goals', 'Goals'], ['/timeline', '🕒', 'Health Timeline', 'Timeline'],
-  ['/workouts', '🏃', 'Home Workouts', 'Workouts'], ['/patterns', '📈', 'Patterns', 'Patterns'], ['/profile', '👤', 'Health Profile', 'Profile'], ['/report-check', '🧾', 'Report Check', 'ReportCheck'], ['/learn', '📘', 'Learn', 'Learn'], ['/screening', '🩺', 'PCOS Screening', 'Screening'], ['/assistant', '💬', 'AI Assistant', 'Assistant'], ['/account', '⚙️', 'Settings', 'Account'],
-].map(([path, icon, label, name]) => ({
-  path, icon, label,
+const files = import.meta.glob('./{DailyTracker,Insights,Timeline,Wellness,Symptoms,Cycles,Reports,Lifestyle,Nutrition,Patterns,Learn,Goals,Workouts,ReportCheck,Profile,Assistant,Screening}.jsx', { eager: true })
+const page = ([path, icon, label, name, sub]) => ({
+  path, icon, label, sub,
   Page: name === 'Dashboard' ? Dashboard : name === 'Account' ? Account : files[`./${name}.jsx`]?.default,
-})).filter((m) => m.Page)
+})
+const hubs = { Insights: InsightsHub, Timeline: TimelineHub, Wellness: WellnessHub, Check: CheckHub }
+const main = [
+  ['/dashboard', '🏠', 'Dashboard', Dashboard],
+  ['/tracker', '📋', 'Daily Tracker', files['./DailyTracker.jsx']?.default],
+  ['/insights', '📈', 'Insights & Patterns', hubs.Insights],
+  ['/timeline', '🕒', 'Timeline & Reports', hubs.Timeline],
+  ['/wellness', '💗', 'Wellness Hub', hubs.Wellness],
+  ['/check', '🩺', 'PCOS Check', hubs.Check],
+  ['/account', '⚙️', 'Settings', Account],
+].map(([path, icon, label, Page]) => ({ path, icon, label, Page }))
+// Old addresses keep working; they are just not listed in the sidebar.
+const others = ['Cycles', 'Symptoms', 'Lifestyle', 'Reports', 'Nutrition', 'Goals', 'Workouts', 'Learn', 'Screening', 'ReportCheck', 'Profile', 'Assistant']
+  .map((n) => ({ path: n === 'ReportCheck' ? '/report-check' : `/${n.toLowerCase()}`, Page: files[`./${n}.jsx`]?.default, sub: true }))
+const menu = [...main, ...others].filter((m) => m.Page)
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -53,18 +62,7 @@ export default function App() {
               <p className="font-serif text-xl font-bold text-[#1c3a66]">PCOS Insight AI</p>
               <p className="text-xs">Track • Understand • Thrive</p>
             </div>
-            <Link to="/account" aria-label="Open settings" className="mx-auto mb-3 h-20 w-20 !justify-center overflow-hidden !rounded-full border-2 border-white/40 !p-0 text-3xl">
-              <Avatar tile={<I e="👤" />} />
-            </Link>
-            <nav>
-              {menu.map((m) => <NavLink key={m.path} to={m.path}><I e={m.icon} size={18} /> <span>{m.label}</span></NavLink>)}
-            </nav>
-            <div className="extra mt-5 rounded-2xl bg-[#e8f1fd] p-4 text-center text-sm">
-              <p className="font-serif text-lg italic">You’re not alone</p>
-              <p>Let’s take care of your health.</p>
-              <Link to="/learn" className="btn mt-3 !text-white">Explore support →</Link>
-            </div>
-            <button className="mt-4 px-3 font-semibold" onClick={() => supabase.auth.signOut()}>Logout</button>
+            <Nav menu={menu} name={session.user.user_metadata?.full_name || session.user.email.split('@')[0]} />
           </aside>
           <div className="min-w-0 pb-24">
             <ChatWidget />

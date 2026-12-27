@@ -59,3 +59,11 @@ main input, main select { border-radius: 8px; border-color: #d0d5dd; }
   .side nav { display: block; overflow: visible; }
   .side .extra { display: block; }
 }
+
+input.pain { -webkit-appearance: none; appearance: none; height: 8px; padding: 0; border: 0; border-radius: 99px; background: linear-gradient(90deg, #34d399, #fbbf24, #f87171); }
+input.pain::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: white; border: 2px solid #4f46e5; cursor: pointer; }
+
+/* Pages shown inside a hub */
+.hub .p-6 > main { max-width: 72rem; margin: 0 auto; padding: 0; }
+.hub .p-6 > main > h1, .hub .p-6 > main h2.text-2xl, .hub .p-6 > main > div.mt-3.flex { display: none; }
+.hub main > form:has(> h2) { display: block; }

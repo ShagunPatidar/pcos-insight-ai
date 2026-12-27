@@ -3,6 +3,17 @@ import { supabase } from './supabase.js'
 
 const tables = [['periods', 'start_date'], ['symptoms', 'logged_on'], ['checkins', 'day'], ['logs', 'day']]
 
+function summary(report) {
+  const rows = (t) => report.find((r) => r.table === t)?.rows ?? []
+  const sleep = rows('checkins').filter((c) => c.sleep_hours != null)
+  const counts = rows('symptoms').reduce((c, s) => ({ ...c, [s.name]: (c[s.name] ?? 0) + 1 }), {})
+  return [
+    ['Periods started', rows('periods').length],
+    ['Most logged symptom', Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'None'],
+    ['Average sleep', sleep.length ? `${(sleep.reduce((n, c) => n + Number(c.sleep_hours), 0) / sleep.length).toFixed(1)} h` : 'No data'],
+  ]
+}
+
 export default function Reports() {
   const [report, setReport] = useState([])
 
@@ -19,6 +30,9 @@ export default function Reports() {
       <h1 className="text-3xl font-bold">Doctor report: last 3 months</h1>
       <p className="my-2">Self-recorded entries. Not a diagnosis.</p>
       <button onClick={() => window.print()}>Print or save as PDF</button>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {summary(report).map(([label, value]) => <div key={label} className="card p-4"><p className="text-sm">{label}</p><p className="text-xl font-bold">{value}</p></div>)}
+      </div>
       {report.map(({ table, rows, error }) => (
         <section key={table} className="card mt-4 p-4">
           <h2 className="font-bold capitalize">{table}</h2>

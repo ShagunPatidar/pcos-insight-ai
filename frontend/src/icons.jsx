@@ -4,7 +4,7 @@ const map = {
   '🏠': 'LayoutDashboard', '💙': 'HeartPulse', '🗓️': 'CalendarDays', '📊': 'ChartColumn', '🌿': 'Leaf', '🍎': 'Apple',
   '🎯': 'Target', '🕒': 'Clock', '🏃': 'Dumbbell', '📈': 'TrendingUp', '👤': 'User', '🧾': 'ClipboardCheck', '📘': 'BookOpen',
   '⚙️': 'Settings', '💧': 'Droplet', '🏆': 'Trophy', '🩸': 'Droplets', '💊': 'Pill', '🌙': 'Moon', '🛏️': 'Bed', '🪷': 'Flower2',
-  '🔮': 'CalendarClock', '🤖': 'Bot', '🔔': 'Bell', '📋': 'ClipboardList', '🩺': 'Stethoscope', '✅': 'CircleCheck', '💬': 'MessageCircle',
+  '🔮': 'CalendarClock', '🤖': 'Bot', '🔔': 'Bell', '📋': 'ClipboardList', '🩺': 'Stethoscope', '✅': 'CircleCheck', '💗': 'Heart', '💬': 'MessageCircle',
 }
 
 export default function I({ e, size = '1em' }) {

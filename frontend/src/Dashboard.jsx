@@ -1,5 +1,7 @@
 import I from './icons.jsx'
 import Avatar from './Avatar.jsx'
+import QuickPanel from './QuickPanel.jsx'
+import { togglePeriodDay } from './periodDays.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { supabase } from './supabase.js'
@@ -7,7 +9,8 @@ import { supabase } from './supabase.js'
 const DAY = 86400000
 const today = () => new Date().toLocaleDateString('en-CA')
 const short = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const actions = [['🩸', 'Log period', '/cycles', 'bg-rose-100'], ['💙', 'Track symptoms', '/symptoms', 'bg-sky-100'], ['💊', 'Log medications', '/lifestyle?kind=medication', 'bg-orange-100'], ['🍎', 'Track diet', '/lifestyle?kind=meal', 'bg-blue-100'], ['🌙', 'Log sleep', '#checkin', 'bg-indigo-100'], ['🏃', 'Log exercise', '/lifestyle?kind=exercise', 'bg-cyan-100']]
+const actions = [['🩸', 'Log period', 'period', 'bg-rose-100'], ['💙', 'Track symptoms', 'symptom', 'bg-sky-100'], ['💊', 'Log medications', 'log:medication', 'bg-orange-100'], ['🍎', 'Track diet', 'log:meal', 'bg-blue-100'], ['🌙', 'Log sleep', 'number:sleep_hours', 'bg-indigo-100'], ['🏃', 'Log exercise', 'log:exercise', 'bg-cyan-100']]
+const tips = ['Include high-fibre foods like vegetables, fruits and whole grains.', 'A short walk after a meal is an easy habit to start.', 'Try to sleep and wake at similar times each day.', 'Keep a water bottle where you can see it.']
 const pagesByName = { symptoms: '/symptoms', cycles: '/cycles', reports: '/reports', nutrition: '/nutrition', lifestyle: '/lifestyle', patterns: '/patterns', learn: '/learn', settings: '/account' }
 const fields = [['sleep_hours', 'Sleep (hours)', 24, 0.5], ['fatigue', 'Fatigue (0–10)', 10, 1], ['stress', 'Stress (0–10)', 10, 1], ['water', 'Water (glasses)', 30, 1]]
 
@@ -21,6 +24,10 @@ export default function Dashboard() {
   const [exercise, setExercise] = useState(0)
   const [bell, setBell] = useState(false)
   const go = useNavigate()
+  const [panel, setPanel] = useState(null)
+  const [tip, setTip] = useState(0)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
 
   async function load() {
     const since = new Date(Date.now() - 6 * DAY).toLocaleDateString('en-CA')
@@ -38,13 +45,14 @@ export default function Dashboard() {
     if (error) setMessage(error.message)
     setData({ periods: p.data ?? [], checkins: c.data ?? [], symptoms: s.data ?? [] })
 
-    if (!c.data?.length) return
+    const pairs = (c.data ?? []).filter((r) => r.sleep_hours != null && r.fatigue != null)
+    if (!pairs.length) return
     try {
       const url = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
       const res = await fetch(`${url}/analysis/sleep-fatigue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(c.data.map(({ sleep_hours, fatigue }) => ({ sleep_hours, fatigue }))),
+        body: JSON.stringify(pairs.map(({ sleep_hours, fatigue }) => ({ sleep_hours, fatigue }))),
       })
       if (!res.ok) throw new Error()
       setPattern((await res.json()).message)
@@ -63,7 +71,31 @@ export default function Dashboard() {
     if (!error) load()
   }
 
+  async function tapDay(date) {
+    if (date > today()) return setNote('You can’t mark a future date.')
+    if (busy) return
+    setBusy(true)
+    let failed = ''
+    for (const change of togglePeriodDay(data.periods, date)) {
+      const table = supabase.from('periods')
+      const { error } = change.type === 'insert' ? await table.insert(change.values)
+        : change.type === 'update' ? await table.update(change.values).eq('id', change.id)
+        : await table.delete().eq('id', change.id)
+      if (error) { failed = error.message; break }
+    }
+    await load()
+    setNote(failed || 'Calendar updated.')
+    setBusy(false)
+  }
+
   const { periods, checkins, symptoms } = data
+  const todayWater = checkins.find((c) => c.day === today())?.water ?? 0
+  const lastOf = (key) => [...checkins].reverse().find((c) => c[key] != null)?.[key]
+  const open = (type) => setPanel({ type, value: type === 'number:water' ? todayWater : type.startsWith('number:') ? Number(lastOf(type.slice(7)) ?? 0) : 3 })
+  const showDay = (d) => {
+    const c = checkins.find((r) => r.day === iso(d))
+    setPanel({ type: 'info', title: short(Date.parse(iso(d))), text: [bled(d) && 'Period day', c?.sleep_hours != null && `Sleep: ${c.sleep_hours} h`, c?.fatigue != null && `Fatigue: ${c.fatigue}/10`, c && `Water: ${c.water} glasses`].filter(Boolean).join('\n') || 'Nothing recorded.' })
+  }
   const starts = periods.map((p) => Date.parse(p.start_date))
   const gaps = starts.slice(1).map((t, i) => (t - starts[i]) / DAY)
   const last = starts.at(-1)
@@ -79,7 +111,9 @@ export default function Dashboard() {
     ['🏆', 'Check-in streak', `${streak} ${streak === 1 ? 'day' : 'days'}`],
   ]
 
-  const rings = [['🏃', 'Active days', `${exercise}/7`, exercise / 7], ['💧', 'Water', latest ? `${latest.water} gl` : '–', (latest?.water ?? 0) / 8], ['🛏️', 'Sleep', latest ? `${latest.sleep_hours} h` : '–', (latest?.sleep_hours ?? 0) / 8], ['🪷', 'Stress', latest ? `${latest.stress}/10` : '–', (latest?.stress ?? 0) / 10]]
+  const sleep = lastOf('sleep_hours')
+  const stress = lastOf('stress')
+  const rings = [['🏃', 'Active days', `${exercise}/7`, exercise / 7, 'log:exercise'], ['💧', 'Water', `${todayWater} gl`, todayWater / 8, 'number:water'], ['🛏️', 'Sleep', sleep != null ? `${sleep} h` : '–', (sleep ?? 0) / 8, 'number:sleep_hours'], ['🪷', 'Stress', stress != null ? `${stress}/10` : '–', (stress ?? 0) / 10, 'number:stress']]
   const year = month.getFullYear()
   const m = month.getMonth()
   const blanks = month.getDay()
@@ -93,9 +127,9 @@ export default function Dashboard() {
   const iso = (d) => new Date(year, m, d).toLocaleDateString('en-CA')
   const days = Array.from({ length: count }, (_, i) => i + 1)
   const x = (d) => 20 + ((d - 1) * 560) / (count - 1)
-  const dots = days.map((d) => [d, checkins.find((c) => c.day === iso(d))]).filter(([, c]) => c).map(([d, c]) => [x(d), 150 - c.fatigue * 12])
+  const dots = days.map((d) => [d, checkins.find((c) => c.day === iso(d))]).filter(([, c]) => c?.fatigue != null).map(([d, c]) => [x(d), 150 - c.fatigue * 12])
   const inMonth = checkins.filter((c) => c.day.startsWith(iso(1).slice(0, 7))).length
-  const insights = [['📈', pattern], ['🩸', gaps.length >= 2 ? `Next period estimate: ${next}.` : 'Log 3 periods to get an estimate.'], ['💧', latest ? `Your last entry: ${latest.water} glasses of water.` : 'Do your first check-in today.']]
+  const insights = [['📈', pattern], ['🩸', gaps.length >= 2 ? `Next period estimate: ${next}.` : 'Log 3 periods to get an estimate.'], ['💧', `Water today: ${todayWater} glasses.`]]
 
   const Head = ({ title, to }) => (
     <div className="mb-3 flex items-center justify-between gap-2">
@@ -122,11 +156,11 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[['🗓️', 'Cycle Day', cards[0][2], `Next: ${next}`], ['💧', 'This Month', `${inMonth} / ${count}`, 'days checked in'], ['💙', 'Latest Symptom', cards[2][2], 'from your log'], ['🏆', 'Wellness Streak', cards[3][2], streak ? 'Keep going!' : 'Start today']].map(([icon, title, value, note]) => (
-          <div key={title} className="card flex items-center gap-4 p-4">
+        {[['🗓️', 'Cycle Day', cards[0][2], `Next: ${next}`, 'period'], ['💧', 'This Month', `${inMonth} / ${count}`, 'days checked in', 'number:fatigue'], ['💙', 'Latest Symptom', cards[2][2], 'from your log', 'symptom'], ['🏆', 'Wellness Streak', cards[3][2], streak ? 'Keep going!' : 'Start today', 'number:water']].map(([icon, title, value, note, type]) => (
+          <button key={title} type="button" onClick={() => open(type)} className="plain card flex items-center gap-4 p-4 text-left transition hover:-translate-y-1 hover:shadow-lg">
             <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#dce9fb] text-3xl"><I e={icon} /></span>
             <div><p>{title}</p><p className="text-2xl font-bold">{value}</p><p className="text-sm">{note}</p></div>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -140,6 +174,7 @@ export default function Dashboard() {
             <polyline fill="none" stroke="#28508c" strokeWidth="3" points={dots.map((p) => p.join(',')).join(' ')} />
             {dots.map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r="5" fill="#28508c" />)}
             {new Date().getMonth() === m && new Date().getFullYear() === year && <line x1={x(new Date().getDate())} x2={x(new Date().getDate())} y1="10" y2="155" stroke="#28508c" strokeDasharray="5" />}
+            {days.map((d) => <rect key={`hit${d}`} x={x(d) - 9} y="10" width="18" height="145" fill="transparent" className="cursor-pointer" onClick={() => showDay(d)}><title>{short(Date.parse(iso(d)))}</title></rect>)}
             {[1, 8, 15, 22, 29].filter((d) => d <= count).map((d) => <text key={d} x={x(d)} y="174" textAnchor="middle" fontSize="13">{short(Date.parse(iso(d)))}</text>)}
           </svg>
         </div>
@@ -147,8 +182,8 @@ export default function Dashboard() {
         <div className="card p-4">
           <Head title="Quick Actions" />
           <div className="grid grid-cols-3 gap-2">
-            {actions.map(([icon, text, to, tint]) => (
-              <Link key={to} to={to} onClick={() => to === '#checkin' && document.getElementById('checkin').scrollIntoView()} className={`${tint} rounded-xl px-1 py-4 text-center text-xs font-semibold`}><span className="block text-3xl"><I e={icon} /></span>{text}</Link>
+            {actions.map(([icon, text, type, tint]) => (
+              <button key={type} type="button" onClick={() => open(type)} className={`plain ${tint} rounded-xl px-1 py-4 text-center text-xs font-semibold transition hover:scale-105`}><span className="block text-3xl"><I e={icon} /></span>{text}</button>
             ))}
           </div>
         </div>
@@ -164,9 +199,10 @@ export default function Dashboard() {
           <div className="mt-2 grid grid-cols-7 gap-1 text-center text-sm">
             {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => <b key={d}>{d}</b>)}
             {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
-            {days.map((d) => <span key={d} className={`rounded-full py-1 ${bled(d) ? 'bg-[#a9c6ee]' : ''} ${iso(d) === today() ? '!bg-[#28508c] text-white' : ''}`}>{d}</span>)}
+            {days.map((d) => <button key={d} type="button" disabled={busy} aria-pressed={bled(d)} onClick={() => tapDay(iso(d))} className={`plain rounded-full py-1.5 ${bled(d) ? 'bg-rose-500 text-white' : 'hover:bg-rose-100'} ${iso(d) === today() ? 'ring-2 ring-[#1d4ed8]' : ''}`}>{d}</button>)}
           </div>
-          <p className="mt-2 text-xs">Light blue = period, dark = today</p>
+          <p className="mt-2 text-xs">Tap a date to mark or unmark a period day. Ring = today.</p>
+          <p role="status" className="text-xs font-semibold">{note}</p>
         </div>
       </div>
 
@@ -174,9 +210,9 @@ export default function Dashboard() {
         <div className="card p-4">
           <Head title="Health Insights" to="/patterns" />
           {insights.map(([icon, text]) => (
-            <div key={icon} className="flex items-center gap-3 border-t border-[#e1eaf6] py-3">
+            <button key={icon} type="button" onClick={() => go(icon === '📈' ? '/patterns' : icon === '🩸' ? '/cycles' : '/timeline')} className="plain flex w-full items-center gap-3 border-t border-[#e1eaf6] py-3 text-left hover:bg-[#f6f8fb]">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#dce9fb] text-xl"><I e={icon} /></span><p className="text-sm">{text}</p>
-            </div>
+            </button>
           ))}
         </div>
 
@@ -184,18 +220,19 @@ export default function Dashboard() {
           <div className="card p-4">
             <Head title="Wellness Tracker" to="/lifestyle" />
             <div className="grid grid-cols-4 gap-2 text-center text-xs">
-              {rings.map(([icon, label, value, part]) => (
-                <div key={label}>
+              {rings.map(([icon, label, value, part, type]) => (
+                <button key={label} type="button" onClick={() => open(type)} className="plain rounded-xl py-1 transition hover:scale-105">
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full" style={{ background: `conic-gradient(#28508c ${Math.min(part, 1) * 360}deg, #dce9fb 0)` }}><span className="flex h-13 w-13 items-center justify-center rounded-full bg-white text-2xl"><I e={icon} /></span></div>
                   <p className="mt-1">{label}</p><b>{value}</b>
-                </div>
+                </button>
               ))}
             </div>
+            <p className="mt-3 text-center text-xs">Tap any circle to update.</p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl bg-[#dce9fb] p-4">
             <div>
               <h2 className="font-bold">PCOS-Friendly Tip</h2>
-              <p className="my-2 text-sm">Include high-fibre foods like vegetables, fruits and whole grains.</p>
+              <button type="button" className="plain my-2 block text-left text-sm" onClick={() => setTip((tip + 1) % tips.length)}>{tips[tip]} <b>Next tip ↻</b></button>
               <Link to="/nutrition" className="btn">Learn more →</Link>
             </div>
             <img src="/bowl.jpg" alt="" className="h-28 w-28 rounded-full object-cover" />
@@ -211,6 +248,7 @@ export default function Dashboard() {
         <button>Save today</button>
         <p role="status" className="col-span-full text-sm">{message}</p>
       </form>
+      {panel && <QuickPanel key={panel.type} panel={panel} periods={periods} onClose={() => setPanel(null)} onSaved={() => { setPanel(null); load() }} />}
     </main>
   )
 }
