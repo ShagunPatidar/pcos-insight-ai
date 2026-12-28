@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation } from 'react-router'
 import Avatar from './Avatar.jsx'
 import I from './icons.jsx'
 import { supabase } from './supabase.js'
+import { t, usePrefs } from './prefs.js'
 
 const groups = {
   '/tracker': [['Symptoms', '/tracker?tab=symptoms'], ['Cycle & Period', '/tracker?tab=cycle'], ['Sleep & Fatigue', '/tracker?tab=sleep'], ['Nutrition', '/tracker?tab=nutrition']],
@@ -10,6 +11,7 @@ const groups = {
 
 export default function Nav({ menu, name }) {
   const { pathname, search } = useLocation()
+  const { lang } = usePrefs()
   return (
     <>
       <nav>
@@ -18,7 +20,7 @@ export default function Nav({ menu, name }) {
           const open = subs && (pathname === m.path || subs.some(([, to]) => to === pathname))
           return (
             <div key={m.path}>
-              <NavLink to={m.path}><I e={m.icon} size={18} /> <span>{m.label}</span>{subs && <span className="ml-auto text-xs">{open ? '▴' : '▾'}</span>}</NavLink>
+              <NavLink to={m.path}><I e={m.icon} size={18} /> <span>{t(lang, m.label)}</span>{subs && <span className="ml-auto text-xs">{open ? '▴' : '▾'}</span>}</NavLink>
               {open && subs.map(([label, to]) => {
                 const current = to === pathname + search || (!search && to.endsWith('tab=symptoms') && pathname === '/tracker')
                 return <Link key={to} to={to} className={`!py-1.5 !pl-10 !text-sm ${current ? '!font-bold !text-white' : ''}`}>{label}</Link>

@@ -8,7 +8,7 @@ const workouts = [['🧘', 'Gentle yoga flow', '15 min · low', 'from-violet-200
 export default function Wellness() {
   const { checkins, logs, error, load } = useRecords()
   const [message, setMessage] = useState('')
-  const active = new Set(logs.filter((l) => l.kind === 'exercise' && l.day >= day(6)).map((l) => l.day)).size
+  const active = new Set(logs.filter((l) => l.kind === 'exercise' && !/rest/i.test(l.detail ?? '') && l.day >= day(6)).map((l) => l.day)).size
   const water = checkins.find((c) => c.day === day())?.water ?? 0
 
   async function run(query, done) {

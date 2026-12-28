@@ -67,3 +67,24 @@ input.pain::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height
 .hub .p-6 > main { max-width: 72rem; margin: 0 auto; padding: 0; }
 .hub .p-6 > main > h1, .hub .p-6 > main h2.text-2xl, .hub .p-6 > main > div.mt-3.flex { display: none; }
 .hub main > form:has(> h2) { display: block; }
+[hidden] { display: none !important; }
+input.switch { appearance: none; width: 46px !important; height: 26px; padding: 0; border: 0; border-radius: 20px; background: #d0d5dd; position: relative; cursor: pointer; }
+input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: white; transition: left .2s; }
+input.switch:checked { background: #1d4ed8; }
+input.switch:checked::after { left: 23px; }
+html.large { font-size: 18px; }
+html.dark { color-scheme: dark; }
+html.dark body, html.dark [class~="bg-[#f6f8fb]"] { background: #0b1020 !important; color: #e8ebf5; }
+html.dark .card, html.dark .glass, html.dark main form, html.dark main li, html.dark .hub header, html.dark main header, html.dark [class~="bg-white"], html.dark [role="dialog"] { background: #151b2f !important; border-color: #2a3352 !important; color: #e8ebf5; }
+html.dark main input:not([type="range"]):not(.switch), html.dark main select, html.dark main textarea { background: #0b1020; color: #e8ebf5; border-color: #2a3352; }
+html.dark [class*="text-[#"] { color: #aab3d1 !important; }
+html.dark [class*="bg-[#eef"], html.dark [class*="bg-[#dce9fb]"], html.dark [class*="bg-[#e8f1fd]"], html.dark [class*="from-[#eef2ff]"], html.dark button[class*="bg-"][class*="-100"]:not([class*="hover:bg-"]) { background: #222a48 !important; background-image: none !important; color: #e8ebf5 !important; }
+html.dark .btn-line { background: #151b2f; color: #e8ebf5; }
+html.dark svg[role="img"] text { fill: #aab3d1; }
+html.dark svg[role="img"] line { stroke: #2a3352; }
+html.dark svg[role="img"] rect[fill="#cfe0f7"] { fill: #2a3a66; }
+html.dark svg[role="img"] polyline[stroke="#28508c"] { stroke: #7aa2f7; }
+html.dark svg[role="img"] circle[fill="#28508c"] { fill: #7aa2f7; }
+.daily input { width: 100%; padding: 9px 12px; border: 1px solid #d0d5dd; border-radius: 8px; font-weight: 400; }
+.daily button:not(.underline) { padding: 10px; border-radius: 8px; background: #1d4ed8; color: white; font-weight: 600; }
+html.dark .daily input { background: #0b1020; border-color: #2a3352; color: #e8ebf5; }

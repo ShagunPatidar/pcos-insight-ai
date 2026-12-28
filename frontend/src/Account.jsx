@@ -2,6 +2,7 @@ import Avatar from './Avatar.jsx'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { supabase } from './supabase.js'
+import { t, setPref, usePrefs } from './prefs.js'
 
 const Row = ({ title, text, children }) => (
   <div className="grid gap-4 border-b border-[#e4e7ec] py-6 last:border-0 md:grid-cols-[220px_1fr]">
@@ -12,6 +13,7 @@ const Row = ({ title, text, children }) => (
 
 export default function Account() {
   const [session, setSession] = useState(null)
+  const prefs = usePrefs()
   const [signup, setSignup] = useState(() => window.location.search.includes('signup'))
   const [show, setShow] = useState(false)
   const [email, setEmail] = useState('')
@@ -103,9 +105,9 @@ export default function Account() {
             <p className="break-all text-[#667085]">{user.email}</p>
           </div>
           <nav className="flex gap-6 overflow-x-auto border-t border-[#e4e7ec] px-6">
-            {['Profile', 'Security', 'Privacy and data'].map((name) => (
+            {['Profile', 'Preferences', 'Security', 'Privacy and data'].map((name) => (
               <button key={name} onClick={() => { setSection(name); setMessage('') }}
-                className={`plain whitespace-nowrap border-b-2 py-3 font-semibold ${section === name ? 'border-[#1d4ed8] text-[#1d4ed8]' : 'border-transparent text-[#667085]'}`}>{name}</button>
+                className={`plain whitespace-nowrap border-b-2 py-3 font-semibold ${section === name ? 'border-[#1d4ed8] text-[#1d4ed8]' : 'border-transparent text-[#667085]'}`}>{t(prefs.lang, name)}</button>
             ))}
           </nav>
         </div>
@@ -121,6 +123,25 @@ export default function Account() {
                   <button className="justify-self-start">Save changes</button>
                 </form>
               </Row>
+            </>
+          )}
+          {section === 'Preferences' && (
+            <>
+              {[['dark', 'Dark mode'], ['large', 'Large text'], ['reminder', 'Daily check-in reminder'], ['hideChat', 'Hide chat button']].map(([key, label]) => (
+                <label key={key} className="flex items-center justify-between border-b border-[#e4e7ec] py-5">
+                  <span className="font-semibold">{t(prefs.lang, label)}</span>
+                  <input type="checkbox" role="switch" className="switch" checked={prefs[key]} onChange={(e) => setPref(key, e.target.checked)} />
+                </label>
+              ))}
+              <div className="flex items-center justify-between py-5">
+                <span className="font-semibold">{t(prefs.lang, 'Language')}</span>
+                <span className="flex gap-2">
+                  {[['en', 'English'], ['hi', 'हिन्दी']].map(([code, name]) => (
+                    <button key={code} type="button" aria-pressed={prefs.lang === code} onClick={() => setPref('lang', code)} className={`plain rounded-full border px-4 py-1.5 ${prefs.lang === code ? 'border-[#1d4ed8] bg-[#1d4ed8] text-white' : 'border-[#d0d5dd]'}`}>{name}</button>
+                  ))}
+                </span>
+              </div>
+              <p className="pb-4 text-xs text-[#667085]">Saved on this device. Hindi covers menus, tabs and main labels.</p>
             </>
           )}
           {section === 'Security' && (

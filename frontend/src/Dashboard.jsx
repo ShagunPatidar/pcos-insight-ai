@@ -1,5 +1,7 @@
 import I from './icons.jsx'
 import Avatar from './Avatar.jsx'
+import { predictPeriod, describe, nice } from './predict.js'
+import { t, usePrefs } from './prefs.js'
 import QuickPanel from './QuickPanel.jsx'
 import { togglePeriodDay } from './periodDays.js'
 import { useEffect, useState } from 'react'
@@ -24,6 +26,7 @@ export default function Dashboard() {
   const [exercise, setExercise] = useState(0)
   const [bell, setBell] = useState(false)
   const go = useNavigate()
+  const { lang, reminder } = usePrefs()
   const [panel, setPanel] = useState(null)
   const [tip, setTip] = useState(0)
   const [note, setNote] = useState('')
@@ -101,6 +104,8 @@ export default function Dashboard() {
   const last = starts.at(-1)
   const next = gaps.length >= 2 ? `${short(last + Math.min(...gaps) * DAY)} – ${short(last + Math.max(...gaps) * DAY)}` : 'Log 3 periods'
   const latest = checkins.at(-1)
+  const estimate = predictPeriod(periods)
+  const predicted = (d) => estimate && !estimate.late && iso(d) >= estimate.from && iso(d) <= estimate.to
   const done = new Set(checkins.map((c) => c.day))
   let streak = 0
   for (let t = Date.now() - (done.has(today()) ? 0 : DAY); done.has(new Date(t).toLocaleDateString('en-CA')); t -= DAY) streak++
@@ -142,7 +147,7 @@ export default function Dashboard() {
     <main className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-bold capitalize">Hello {name}!</h1>
+          <h1 className="text-4xl font-bold capitalize">{t(lang, 'Hello')} {name}!</h1>
           <p className="text-lg">Your health, our priority.</p>
         </div>
         <div className="relative flex items-center gap-3">
@@ -155,11 +160,19 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {reminder && !done.has(today()) && (
+        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">🔔 {t(lang, 'You haven’t checked in today.')} <a className="underline" href="#checkin">✓</a></p>
+      )}
+      <section className="card mt-4 flex items-center gap-4 p-4">
+        <span className="text-3xl">🔮</span>
+        <div><h2 className="font-bold">{t(lang, 'Next Period')}</h2><p className="text-sm">{describe(estimate)}</p></div>
+      </section>
+
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[['🗓️', 'Cycle Day', cards[0][2], `Next: ${next}`, 'period'], ['💧', 'This Month', `${inMonth} / ${count}`, 'days checked in', 'number:fatigue'], ['💙', 'Latest Symptom', cards[2][2], 'from your log', 'symptom'], ['🏆', 'Wellness Streak', cards[3][2], streak ? 'Keep going!' : 'Start today', 'number:water']].map(([icon, title, value, note, type]) => (
+        {[['🗓️', 'Cycle Day', cards[0][2], estimate ? `Next: around ${nice(estimate.date)}` : 'Log 2 periods', 'period'], ['💧', 'This Month', `${inMonth} / ${count}`, 'days checked in', 'number:fatigue'], ['💙', 'Latest Symptom', cards[2][2], 'from your log', 'symptom'], ['🏆', 'Wellness Streak', cards[3][2], streak ? 'Keep going!' : 'Start today', 'number:water']].map(([icon, title, value, note, type]) => (
           <button key={title} type="button" onClick={() => open(type)} className="plain card flex items-center gap-4 p-4 text-left transition hover:-translate-y-1 hover:shadow-lg">
             <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#dce9fb] text-3xl"><I e={icon} /></span>
-            <div><p>{title}</p><p className="text-2xl font-bold">{value}</p><p className="text-sm">{note}</p></div>
+            <div><p>{t(lang, title)}</p><p className="text-2xl font-bold">{value}</p><p className="text-sm">{note}</p></div>
           </button>
         ))}
       </div>
@@ -199,9 +212,9 @@ export default function Dashboard() {
           <div className="mt-2 grid grid-cols-7 gap-1 text-center text-sm">
             {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => <b key={d}>{d}</b>)}
             {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
-            {days.map((d) => <button key={d} type="button" disabled={busy} aria-pressed={bled(d)} onClick={() => tapDay(iso(d))} className={`plain rounded-full py-1.5 ${bled(d) ? 'bg-rose-500 text-white' : 'hover:bg-rose-100'} ${iso(d) === today() ? 'ring-2 ring-[#1d4ed8]' : ''}`}>{d}</button>)}
+            {days.map((d) => <button key={d} type="button" disabled={busy} aria-pressed={bled(d)} onClick={() => tapDay(iso(d))} className={`plain rounded-full py-1.5 ${bled(d) ? 'bg-rose-500 text-white' : 'hover:bg-rose-100'} ${predicted(d) && !bled(d) ? 'border-2 border-dashed border-rose-400' : ''} ${iso(d) === today() ? 'ring-2 ring-[#1d4ed8]' : ''}`}>{d}</button>)}
           </div>
-          <p className="mt-2 text-xs">Tap a date to mark or unmark a period day. Ring = today.</p>
+          <p className="mt-2 text-xs">Tap a date to mark or unmark a period day. Ring = today, dashed = expected.</p>
           <p role="status" className="text-xs font-semibold">{note}</p>
         </div>
       </div>

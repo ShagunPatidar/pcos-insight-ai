@@ -3,7 +3,7 @@ import { useState } from 'react'
 const groups = [
   ['Irregular periods or ovulation', ['My cycles are often shorter than 21 or longer than 35 days', 'I have fewer than 8 periods a year']],
   ['Signs of high androgens', ['A doctor noted excess face or body hair, acne or hair loss', 'My blood report shows high testosterone or androgens']],
-  ['Ovary findings', ['My ultrasound report mentions polycystic ovaries', 'My lab report marks AMH as high']],
+  ['Ovary findings', ['My lab report marks AMH as high']],
 ]
 
 export default function ReportCheck() {

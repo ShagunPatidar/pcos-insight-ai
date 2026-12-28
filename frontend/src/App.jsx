@@ -1,6 +1,8 @@
+import './prefs.js'
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import { supabase } from './supabase.js'
+import Daily from './Daily.jsx'
 import ChatWidget from './ChatWidget.jsx'
 import Nav from './Nav.jsx'
 import I from './icons.jsx'
@@ -66,6 +68,7 @@ export default function App() {
           </aside>
           <div className="min-w-0 pb-24">
             <ChatWidget />
+            <Daily />
             <Routes>
               {menu.map(({ path, Page }) => <Route key={path} path={path} element={<Page />} />)}
               <Route path="*" element={<Navigate to="/dashboard" replace />} />

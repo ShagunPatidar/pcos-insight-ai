@@ -7,7 +7,6 @@ const groups = [
   ['Periods', [['cycle_length', 'Usual cycle length (days)'], ['periods_year', 'Periods in the last year'], ['pregnancy', 'Trying for pregnancy', yn]]],
   ['Signs', [['acne', 'Persistent acne', yn], ['hair_growth', 'Excess face or body hair', yn], ['hair_loss', 'Scalp hair thinning', yn], ['dark_patches', 'Dark skin patches', yn], ['skin_tags', 'Skin tags', yn], ['weight_gain', 'Recent weight gain', yn]]],
   ['Blood tests (leave blank if your units differ)', [['testosterone', 'Total testosterone (ng/dL)'], ['amh', 'AMH (ng/mL)'], ['lh', 'LH (mIU/mL)'], ['fsh', 'FSH (mIU/mL)'], ['tsh', 'TSH (mIU/L)'], ['prolactin', 'Prolactin (ng/mL)'], ['glucose', 'Fasting glucose (mg/dL)'], ['insulin', 'Fasting insulin (µIU/mL)'], ['hba1c', 'HbA1c (%)'], ['cholesterol', 'Total cholesterol (mg/dL)'], ['vitamin_d', 'Vitamin D (ng/mL)']]],
-  ['Ultrasound', [['follicles_left', 'Follicle count, left ovary'], ['follicles_right', 'Follicle count, right ovary'], ['volume_left', 'Left ovary volume (mL)'], ['volume_right', 'Right ovary volume (mL)'], ['pcom', 'Report mentions polycystic ovaries', yn]]],
 ]
 
 export default function Profile() {
@@ -33,8 +32,8 @@ export default function Profile() {
   const set = (key, value) => { setAnswers({ ...answers, [key]: value }); setMessage('') }
   const bmi = answers.weight && answers.height ? (answers.weight / (answers.height / 100) ** 2).toFixed(1) : null
 
-  const icons = ['👤', '🗓️', '🔍', '🧪', '🩻']
-  const names = ['Basics', 'Periods', 'Signs', 'Blood tests', 'Ultrasound']
+  const icons = ['👤', '🗓️', '🔍', '🧪']
+  const names = ['Basics', 'Periods', 'Signs', 'Blood tests']
   const total = groups.reduce((n, [, f]) => n + f.length, 0)
   const filled = groups.flatMap(([, f]) => f).filter(([key]) => answers[key]).length
   const [title, fields] = groups[step]
@@ -50,7 +49,7 @@ export default function Profile() {
         <p className="mt-2 text-sm">{filled} of {total} filled{bmi && ` · BMI ${bmi}`}</p>
       </div>
 
-      <div className="mt-4 grid grid-cols-5 gap-2">
+      <div className="mt-4 grid grid-cols-4 gap-2">
         {names.map((name, i) => (
           <button key={name} type="button" onClick={() => setStep(i)}
             className={`plain rounded-2xl border p-2 text-xs font-semibold sm:text-sm ${i === step ? 'border-[#28508c] bg-[#28508c] text-white' : 'border-[#e1eaf6] bg-white'}`}>
