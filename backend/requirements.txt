@@ -30,3 +30,4 @@ websockets==17.4
 httpx
 joblib
 scikit-learn
+pandas
