@@ -29,7 +29,7 @@ export default function Home() {
         <div className="px-5 py-12">
           <h1 className="text-5xl font-bold md:text-6xl">PCOS Insight AI</h1>
           <p className="mt-3 text-3xl">Track. Understand. Thrive.</p>
-          <p className="mt-4 max-w-md text-lg">Your personal companion for PCOS/PCOD tracking, menstrual health and overall wellness.</p>
+          <p className="mt-4 max-w-md text-lg">AI-powered personalized PCOD/PCOS health monitoring and support.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link to="/login?signup" className="btn">Get Started Free →</Link>
             <a href="#features" className="btn-line">Learn More</a>
